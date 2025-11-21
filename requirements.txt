@@ -1,0 +1,9 @@
+flask
+flask-cors
+langchain
+langchain-community
+langchain-huggingface
+chromadb
+sentence-transformers
+google-generativeai
+python-dotenv

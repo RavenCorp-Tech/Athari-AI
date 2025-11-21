@@ -1,0 +1,12 @@
+Secrets
+
+.env
+
+Python Cache
+
+pycache/
+*.pyc
+
+Database (You usually don't upload the vector DB, you rebuild it)
+
+salafi_db/

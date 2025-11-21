@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Atharī AI - Premium Research</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        salafidark: '#323232',   
+                        salaficard: '#050505',   
+                        salafinput: '#1a1a1a',   
+                        salafiaccent: '#10b981', 
+                    },
+                    animation: {
+                        'fade-in-up': 'fadeInUp 0.5s ease-out forwards',
+                    },
+                    keyframes: {
+                        fadeInUp: {
+                            '0%': { opacity: '0', transform: 'translateY(10px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Noto+Sans:wght@300;400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        html, body { height: 100%; margin: 0; overflow: hidden; }
+        body { font-family: 'Plus Jakarta Sans', 'Noto Sans', sans-serif; background-color: #f1f5f9; transition: background-color 0.4s ease; }
+        .dark body { background-color: #323232; }
+        .font-arabic { font-family: 'Amiri', serif; line-height: 1.8; }
+        .glass-panel { background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+        .dark .glass-panel { background: rgba(5, 5, 5, 0.85); }
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        .dark .custom-scroll::-webkit-scrollbar-thumb { background: #555; }
+        .typing-dot { animation: typing 1.4s infinite ease-in-out both; }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typing { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
+    </style>
+</head>
+<body>
+    <div id="root" class="h-full"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+        
+        const TRANSLATIONS = {
+            en: {
+                title: "Atharī AI", subtitle: "Salafī Research", search: "Search", chat: "Chat",
+                askPlaceholder: "Search for rulings, ḥadīth, creed...", chatPlaceholder: "Ask a follow-up question...",
+                authenticKnowledge: "Authentic Knowledge", mainTitle: "Ask the Salaf.",
+                mainDesc: "AI trained strictly on the books of the Mutaqaddimūn. No opinions, just evidence.",
+                discuss: "Discuss in Detail", theResponse: "Summary Answer", startDiscussion: "Start a Discussion",
+                discussionDesc: "Strict theological Q&A based on the understanding of the Salaf.",
+                serverError: "Note: Server Not Connected.", serverInstruct: "Please run `python server.py`.",
+                listening: "Listening...", regenerate: "Regenerate", copy: "Copy", listen: "Listen",
+                thoughtSteps: ["Consulting Kitāb at-Tawḥīd...", "Verifying with Majmūʿ al-Fatāwá...", "Checking authentication...", "Formulating response..."]
+            },
+            ar: {
+                title: "الأثري للذكاء الاصطناعي", subtitle: "بحث سلفي", search: "بحث", chat: "محادثة",
+                askPlaceholder: "ابحث عن الأحكام، الحديث، العقيدة...", chatPlaceholder: "اطرح سؤالاً للمتابعة...",
+                authenticKnowledge: "علم موثق", mainTitle: "اسأل السلف.",
+                mainDesc: "ذكاء اصطناعي مدرب حصرياً على كتب المتقدمين. لا آراء، فقط أدلة.",
+                discuss: "ناقش بالتفصيل", theResponse: "ملخص الجواب", startDiscussion: "ابدأ نقاشاً",
+                discussionDesc: "أسئلة وأجوبة عقدية صارمة مبنية على فهم السلف.",
+                serverError: "ملاحظة: الخادم غير متصل.", serverInstruct: "يرجى تشغيل الخادم.",
+                listening: "جاري الاستماع...", regenerate: "توليد مجدداً", copy: "نسخ", listen: "استمع",
+                thoughtSteps: ["مراجعة كتاب التوحيد...", "التحقق من الفتاوى...", "فحص صحة الروايات...", "صياغة الجواب..."]
+            }
+        };
+
+        const SUGGESTIONS = [
+            { en: "Ruling on Abū Ḥanīfah", ar: "حال أبي حنيفة" },
+            { en: "Conditions of Ṣalāh", ar: "شروط الصلاة" },
+            { en: "Meaning of Tawḥīd", ar: "معنى التوحيد" },
+            { en: "Who are the Salaf?", ar: "من هم السلف؟" }
+        ];
+
+        const Icons = {
+            Search: () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8" strokeWidth="2"/><path strokeWidth="2" strokeLinecap="round" d="M21 21l-4.35-4.35"/></svg>,
+            Chat: () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeWidth="2" d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>,
+            Send: ({rtl}) => <svg className={`w-5 h-5 ${rtl ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13" strokeWidth="2"/><polygon points="22 2 15 22 11 13 2 9 22 2" strokeWidth="2"/></svg>,
+            Book: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeWidth="2" d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path strokeWidth="2" d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>,
+            Copy: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2" strokeWidth="2"/><path strokeWidth="2" d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>,
+            Check: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12" strokeWidth="2"/></svg>,
+            Brain: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeWidth="2" d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z"/><path strokeWidth="2" d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z"/></svg>,
+            Refresh: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeWidth="2" d="M23 4v6h-6"/><path strokeWidth="2" d="M1 20v-6h6"/><path strokeWidth="2" d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>,
+            Sun: () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" strokeWidth="2"/><line x1="12" y1="1" x2="12" y2="3" strokeWidth="2"/><line x1="12" y1="21" x2="12" y2="23" strokeWidth="2"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64" strokeWidth="2"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78" strokeWidth="2"/><line x1="1" y1="12" x2="3" y2="12" strokeWidth="2"/><line x1="21" y1="12" x2="23" y2="12" strokeWidth="2"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36" strokeWidth="2"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22" strokeWidth="2"/></svg>,
+            Moon: () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeWidth="2" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>,
+            Mic: () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeWidth="2" d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path strokeWidth="2" d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23" strokeWidth="2"/><line x1="8" y1="23" x2="16" y2="23" strokeWidth="2"/></svg>,
+            Speaker: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" strokeWidth="2"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07" strokeWidth="2"/></svg>,
+            Font: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeWidth="2" d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>,
+            ArrowRight: ({rtl}) => <svg className={`w-4 h-4 ${rtl ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12" strokeWidth="2"/><polyline points="12 5 19 12 12 19" strokeWidth="2"/></svg>,
+        };
+
+        // --- COMPONENTS ---
+        const MarkdownRenderer = ({ text, isArabic, fontSize, alignRight }) => {
+            if (!text) return null;
+            const lines = text.split('\n');
+            const textClass = fontSize === 'large' ? 'text-lg leading-8' : 'text-base leading-7';
+            const headClass = fontSize === 'large' ? 'text-2xl' : 'text-lg';
+            const alignClass = alignRight || isArabic ? 'text-right' : 'text-left';
+            const fontClass = isArabic ? 'font-arabic' : '';
+
+            return (
+                <div className={`${textClass} ${alignClass} ${fontClass} dir-auto`}>
+                    {lines.map((line, i) => {
+                        if (line.startsWith('### ')) return <h3 key={i} className={`${headClass} font-bold text-emerald-700 dark:text-emerald-400 mt-4 mb-2 tracking-tight`}>{line.replace('### ', '')}</h3>;
+                        if (line.trim().startsWith('- ')) return <li key={i} className="ml-4 mb-1 list-disc marker:text-emerald-500">{parseInline(line.replace('- ', ''))}</li>;
+                        if (line.trim() === "") return <div key={i} className="h-3"></div>;
+                        return <p key={i} className="mb-2">{parseInline(line)}</p>;
+                    })}
+                </div>
+            );
+        };
+
+        const parseInline = (text) => {
+            const parts = text.split(/(\*\*.*?\*\*|\*.*?\*)/g);
+            return parts.map((part, index) => {
+                if (part.startsWith('**') && part.endsWith('**')) return <strong key={index} className="font-bold text-slate-900 dark:text-white">{part.slice(2, -2)}</strong>;
+                if (part.startsWith('*') && part.endsWith('*')) return <em key={index} className="text-emerald-700 dark:text-emerald-400 font-serif italic">{part.slice(1, -1)}</em>;
+                return part;
+            });
+        };
+
+        function App() {
+            const [view, setView] = useState('search');
+            const [language, setLanguage] = useState("en");
+            const [chatHistory, setChatHistory] = useState([]); 
+            const [theme, setTheme] = useState('dark'); 
+            const [fontSize, setFontSize] = useState('normal'); 
+            
+            const [pendingQuery, setPendingQuery] = useState(null);
+
+            const toggleTheme = () => setTheme(prev => prev === 'light' ? 'dark' : 'light');
+            const toggleFont = () => setFontSize(prev => prev === 'normal' ? 'large' : 'normal');
+            const t = TRANSLATIONS[language];
+            const isRtl = language === 'ar';
+
+            useEffect(() => {
+                document.documentElement.dir = isRtl ? 'rtl' : 'ltr';
+                document.documentElement.lang = language;
+            }, [language, isRtl]);
+
+            const switchToChat = (queryToDiscuss) => {
+                setPendingQuery(queryToDiscuss);
+                setView('chat');
+            };
+
+            return (
+                <div className={`${theme} h-full`}>
+                    <div className="h-full flex flex-col bg-[#f8fafc] dark:bg-salafidark text-slate-800 dark:text-slate-100 transition-colors duration-500 overflow-hidden">
+                        <header className="glass-panel border-b border-slate-200 dark:border-white/5 flex-none z-50 shadow-sm transition-colors duration-500">
+                            <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+                                <div className="flex items-center gap-3 cursor-pointer group" onClick={() => setView('search')}>
+                                    <div className="relative w-9 h-9 flex items-center justify-center">
+                                        <div className="absolute inset-0 bg-emerald-600 rounded-xl rotate-3 group-hover:rotate-6 transition-transform duration-300 opacity-20 dark:opacity-40"></div>
+                                        <div className="absolute inset-0 bg-gradient-to-br from-emerald-700 to-emerald-900 rounded-xl flex items-center justify-center text-white font-bold font-serif shadow-lg">ʾA</div>
+                                    </div>
+                                    <div className="flex flex-col">
+                                        <span className={`font-bold text-lg tracking-tight leading-none text-slate-800 dark:text-white ${isRtl ? 'font-arabic' : ''}`}>{t.title}</span>
+                                        <span className={`text-[10px] font-semibold uppercase tracking-widest text-emerald-600 dark:text-emerald-500 ${isRtl ? 'font-arabic' : ''}`}>{t.subtitle}</span>
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-2 md:gap-3">
+                                    <div className="hidden md:flex bg-slate-100 dark:bg-white/5 rounded-full p-1 border border-slate-200 dark:border-white/5">
+                                        {['search', 'chat'].map(v => (
+                                            <button key={v} onClick={() => setView(v)} className={`px-5 py-1.5 rounded-full text-sm font-medium transition-all duration-300 flex items-center gap-2 ${view === v ? 'bg-white dark:bg-salaficard text-emerald-700 dark:text-emerald-400 shadow-sm scale-100' : 'text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-300'}`}>
+                                                {v === 'search' ? <Icons.Search /> : <Icons.Chat />}<span className={`capitalize ${isRtl ? 'font-arabic' : ''}`}>{t[v]}</span>
+                                            </button>
+                                        ))}
+                                    </div>
+                                    <div className="flex items-center gap-1 md:gap-2 pl-2 border-l border-slate-200 dark:border-white/10">
+                                        <button onClick={toggleFont} className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-white/5 text-slate-500 dark:text-slate-400 transition-colors"><Icons.Font /></button>
+                                        <button onClick={toggleTheme} className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-white/5 text-slate-500 dark:text-slate-400 transition-colors">{theme === 'light' ? <Icons.Moon /> : <Icons.Sun />}</button>
+                                        <button onClick={() => setLanguage(prev => prev === 'en' ? 'ar' : 'en')} className="ml-1 text-xs font-bold text-emerald-700 dark:text-emerald-400 px-2.5 py-1.5 border border-emerald-200 dark:border-emerald-800 rounded-md hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-colors">{language === 'en' ? 'AR' : 'EN'}</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </header>
+
+                        <main className="flex-1 overflow-hidden flex flex-col relative">
+                            <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/arabesque.png')] opacity-[0.03] dark:opacity-[0.05] pointer-events-none mix-blend-multiply dark:mix-blend-screen"></div>
+                            {view === 'search' 
+                                ? <SearchView language={language} t={t} isRtl={isRtl} onNavigateToChat={switchToChat} fontSize={fontSize} /> 
+                                : <ChatView language={language} t={t} isRtl={isRtl} history={chatHistory} setHistory={setChatHistory} fontSize={fontSize} pendingQuery={pendingQuery} setPendingQuery={setPendingQuery} />
+                            }
+                        </main>
+                    </div>
+                </div>
+            );
+        }
+
+        function SearchView({ language, t, isRtl, onNavigateToChat, fontSize }) {
+            const [query, setQuery] = useState("");
+            const [isSearching, setIsSearching] = useState(false);
+            const [result, setResult] = useState(null);
+
+            const handleSearch = async (e) => {
+                if (e && e.preventDefault) e.preventDefault();
+                if(!query.trim()) return;
+                
+                setIsSearching(true);
+                setResult(null);
+                
+                try {
+                    const response = await fetch('http://localhost:5000/api/chat', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ message: query, language: language, mode: 'summary' })
+                    });
+                    const data = await response.json();
+                    if(data.answer) { setResult(data); } else { throw new Error("No data"); }
+                } catch (err) {
+                    console.log("Server error", err);
+                    setTimeout(() => { setResult({ answer: `${t.serverError} \n\n${t.serverInstruct}`, sources: [] }); }, 1000);
+                }
+                setIsSearching(false);
+            };
+
+            const startVoiceSearch = () => {
+                if (!('webkitSpeechRecognition' in window)) return alert("Voice search not supported.");
+                const recognition = new webkitSpeechRecognition();
+                recognition.lang = language === 'en' ? 'en-US' : 'ar-SA';
+                recognition.onresult = (event) => {
+                    const val = event.results[0][0].transcript;
+                    setQuery(val);
+                    // Trigger search immediately for voice
+                    // Note: We need to set query state first, but state update is async. 
+                    // So we manually call a search logic or just let user click search.
+                    // Better to just set query for now to avoid complexity or use a useEffect hook.
+                };
+                recognition.start();
+            };
+
+            return (
+                <div className="flex-1 overflow-y-auto custom-scroll w-full flex flex-col items-center px-4 py-12 md:py-20 transition-colors duration-500">
+                    {!result && (
+                        <div className="text-center mb-12 max-w-2xl animate-fade-in-up">
+                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 text-xs font-bold uppercase tracking-wider mb-6 border border-emerald-100 dark:border-emerald-900/50">
+                                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                                <span className={isRtl ? 'font-arabic' : ''}>{t.authenticKnowledge}</span>
+                            </div>
+                            <h1 className={`text-5xl md:text-6xl font-bold text-slate-900 dark:text-white mb-6 tracking-tight ${isRtl ? 'font-arabic' : ''}`}>{t.mainTitle}</h1>
+                            <p className={`text-lg text-slate-500 dark:text-slate-400 leading-relaxed ${isRtl ? 'font-arabic' : ''}`}>{t.mainDesc}</p>
+                        </div>
+                    )}
+                    <div className={`w-full max-w-2xl transition-all duration-500 ${result ? 'mb-8' : 'mb-12'}`}>
+                        <form onSubmit={(e) => { e.preventDefault(); handleSearch(e); }} className="relative group z-10">
+                            <div className="absolute inset-0 bg-gradient-to-r from-emerald-500 to-teal-500 rounded-2xl blur opacity-20 group-hover:opacity-30 transition duration-500"></div>
+                            <div className="relative flex items-center bg-white dark:bg-salaficard border border-slate-200 dark:border-white/10 rounded-2xl shadow-xl dark:shadow-black/50 overflow-hidden transition-colors duration-300">
+                                <input type="text" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t.askPlaceholder} className={`w-full py-5 px-6 text-lg outline-none bg-transparent text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-gray-600 ${isRtl ? 'text-right font-arabic' : 'text-left'}`} />
+                                <div className="flex items-center px-2 gap-1">
+                                    <button type="button" onClick={startVoiceSearch} className="p-3 text-slate-400 hover:text-emerald-500 dark:hover:text-emerald-400 transition-colors rounded-xl hover:bg-slate-50 dark:hover:bg-white/5"><Icons.Mic /></button>
+                                    <div className="h-6 w-px bg-slate-200 dark:bg-white/10 mx-1"></div>
+                                    <button type="submit" disabled={isSearching} className="p-3 m-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl transition-all shadow-lg shadow-emerald-600/20 disabled:opacity-50 disabled:shadow-none">{isSearching ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> : <Icons.Search />}</button>
+                                </div>
+                            </div>
+                        </form>
+                        {!result && !isSearching && (
+                            <div className="mt-6 flex flex-wrap justify-center gap-2 animate-fade-in-up" style={{animationDelay: '0.1s'}}>
+                                {SUGGESTIONS.map((s, i) => (
+                                    <button key={i} onClick={() => { setQuery(language === 'en' ? s.en : s.ar); setTimeout(() => handleSearch(), 0); }} className={`px-4 py-2 rounded-full bg-white dark:bg-white/5 border border-slate-200 dark:border-white/5 text-sm font-medium text-slate-600 dark:text-slate-300 hover:border-emerald-400 dark:hover:border-emerald-600 hover:text-emerald-700 dark:hover:text-emerald-400 transition-all shadow-sm hover:shadow-md ${isRtl ? 'font-arabic' : ''}`}>{language === 'en' ? s.en : s.ar}</button>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                    {result && (
+                        <div className="w-full max-w-3xl space-y-6 animate-fade-in-up">
+                            <div className="glass-panel dark:bg-salaficard rounded-3xl border border-white/50 dark:border-white/10 shadow-xl dark:shadow-black/50 overflow-hidden p-8 relative">
+                                <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-500"></div>
+                                <div className="flex items-center justify-between mb-6">
+                                    <div className={`flex items-center gap-3 text-emerald-700 dark:text-emerald-400 font-bold text-sm uppercase tracking-wider ${isRtl ? 'font-arabic' : ''}`}><div className="p-1.5 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg"><Icons.Book /></div>{t.theResponse}</div>
+                                    <button onClick={() => onNavigateToChat(query)} className={`group flex items-center gap-2 text-slate-500 hover:text-emerald-600 dark:text-slate-400 dark:hover:text-emerald-400 text-sm font-medium transition-colors ${isRtl ? 'font-arabic' : ''}`}>{t.discuss} <span className={`group-hover:${isRtl ? '-translate-x-1' : 'translate-x-1'} transition-transform`}><Icons.ArrowRight rtl={isRtl} /></span></button>
+                                </div>
+                                <MarkdownRenderer text={result.answer} isArabic={isRtl} fontSize={fontSize} alignRight={isRtl} />
+                                
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        function ChatView({ language, t, isRtl, history, setHistory, fontSize, pendingQuery, setPendingQuery }) {
+            const [input, setInput] = useState("");
+            const [isLoading, setIsLoading] = useState(false);
+            const [thinkingStep, setThinkingStep] = useState(0);
+            const endRef = useRef(null);
+
+            useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [history, isLoading, thinkingStep]);
+            useEffect(() => {
+                if (pendingQuery) {
+                    handleSend(null, pendingQuery);
+                    setPendingQuery(null);
+                }
+            }, [pendingQuery]);
+            useEffect(() => {
+                if (isLoading) {
+                    const interval = setInterval(() => setThinkingStep(p => (p + 1) % t.thoughtSteps.length), 1500);
+                    return () => clearInterval(interval);
+                }
+            }, [isLoading, t.thoughtSteps.length]);
+
+            const handleSend = async (e, overrideMsg) => {
+                if (e) e.preventDefault();
+                const msg = overrideMsg || input;
+                if (!msg.trim()) return;
+                if (!overrideMsg) setInput("");
+                
+                const newHistory = [...history, { role: 'user', content: msg }];
+                setHistory(newHistory);
+                setIsLoading(true);
+
+                try {
+                    const response = await fetch('http://localhost:5000/api/chat', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ message: msg, language: language, history: newHistory, mode: 'detailed' })
+                    });
+                    const data = await response.json();
+                    setHistory(prev => [...prev, { role: 'ai', content: data.answer, sources: data.sources }]);
+                } catch (err) {
+                    setHistory(prev => [...prev, { role: 'ai', content: t.serverError, sources: [] }]);
+                }
+                setIsLoading(false);
+            };
+            
+            const handleCopy = (text) => {
+                 const textArea = document.createElement("textarea");
+                 textArea.value = text;
+                 textArea.style.position = "fixed";
+                 textArea.style.left = "-9999px";
+                 document.body.appendChild(textArea);
+                 textArea.focus();
+                 textArea.select();
+                 try { document.execCommand('copy'); } catch (err) {}
+                 document.body.removeChild(textArea);
+            };
+
+            const handleSpeak = (text) => {
+                window.speechSynthesis.cancel();
+                const u = new SpeechSynthesisUtterance(text);
+                u.lang = language === 'en' ? 'en-US' : 'ar-SA';
+                window.speechSynthesis.speak(u);
+            };
+
+            const handleRegenerate = (idx) => {
+                const newHist = history.slice(0, idx);
+                const lastUserMsg = history[idx-1].content;
+                setHistory(newHist);
+                handleSend(null, lastUserMsg);
+            };
+
+            return (
+                <div className="flex-1 flex flex-col h-full relative bg-[#f8fafc] dark:bg-salafidark">
+                    <div className="flex-1 overflow-y-auto custom-scroll p-4 md:p-8 space-y-8 pb-48">
+                        {history.length === 0 && (
+                            <div className="h-full flex flex-col items-center justify-center text-center opacity-60 animate-fade-in-up">
+                                <div className="w-20 h-20 bg-white dark:bg-salaficard border border-slate-200 dark:border-white/10 rounded-3xl mb-6 flex items-center justify-center text-emerald-600 dark:text-emerald-500 shadow-xl"><Icons.Chat /></div>
+                                <h2 className={`text-xl font-bold text-slate-800 dark:text-white mb-2 ${isRtl ? 'font-arabic' : ''}`}>{t.startDiscussion}</h2>
+                                <p className={`text-slate-500 dark:text-slate-400 max-w-xs ${isRtl ? 'font-arabic' : ''}`}>{t.discussionDesc}</p>
+                            </div>
+                        )}
+                        {history.map((msg, idx) => (
+                            <div key={idx} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'} animate-fade-in-up`}>
+                                <div className={`max-w-[85%] rounded-3xl p-6 shadow-sm border ${msg.role === 'user' ? 'bg-emerald-700 text-white border-emerald-600 rounded-br-none' : 'bg-white dark:bg-salaficard border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-100 rounded-bl-none'}`}>
+                                    <MarkdownRenderer text={msg.content} isArabic={isRtl} fontSize={fontSize} alignRight={isRtl} />
+                                    <div className={`mt-4 pt-3 border-t flex items-center justify-between gap-3 ${msg.role === 'user' ? 'border-white/20' : 'border-slate-100 dark:border-white/10'}`}>
+                                        <div className="flex gap-2 overflow-x-auto no-scrollbar">{msg.role === 'ai' && msg.sources && msg.sources.map((src, k) => (<span key={k} className={`flex-shrink-0 text-[10px] bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-emerald-700 dark:text-emerald-400 px-2 py-1 rounded-md font-bold flex items-center gap-1 ${isRtl ? 'font-arabic' : ''}`}><Icons.Book /> {src.title}</span>))}</div>
+                                        <div className="flex items-center gap-1">
+                                            <button onClick={() => handleSpeak(msg.content)} className={`p-1.5 rounded-lg transition-colors ${msg.role === 'user' ? 'hover:bg-white/20 text-white/80' : 'hover:bg-slate-100 dark:hover:bg-white/10 text-slate-400'}`} title={t.listen}><Icons.Speaker /></button>
+                                            <button onClick={() => handleCopy(msg.content)} className={`p-1.5 rounded-lg transition-colors ${msg.role === 'user' ? 'hover:bg-white/20 text-white/80' : 'hover:bg-slate-100 dark:hover:bg-white/10 text-slate-400'}`} title={t.copy}><Icons.Copy /></button>
+                                            {msg.role === 'ai' && <button onClick={() => handleRegenerate(idx)} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 text-slate-400 transition-colors" title={t.regenerate}><Icons.Refresh /></button>}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
+                        {isLoading && <div className="flex justify-start w-full"><div className="flex flex-col gap-3 max-w-[80%]"><div className="bg-white dark:bg-salaficard border border-slate-200 dark:border-white/10 rounded-3xl rounded-bl-none p-5 shadow-sm w-fit"><div className="flex gap-1.5"><div className="w-2.5 h-2.5 bg-emerald-500 rounded-full typing-dot"></div><div className="w-2.5 h-2.5 bg-emerald-500 rounded-full typing-dot"></div><div className="w-2.5 h-2.5 bg-emerald-500 rounded-full typing-dot"></div></div></div><div className="flex items-center gap-2 text-xs font-medium text-slate-400 dark:text-slate-500 px-2 animate-pulse"><Icons.Brain /><span className={`italic ${isRtl ? 'font-arabic' : ''}`}>{t.thoughtSteps[thinkingStep]}</span></div></div></div>}
+                        <div ref={endRef} />
+                    </div>
+                    <div className="absolute bottom-0 left-0 w-full p-4 z-20">
+                        <div className="max-w-4xl mx-auto">
+                            <form onSubmit={(e) => { e.preventDefault(); handleSend(e); }} className="relative flex items-end gap-2 bg-white/80 dark:bg-salaficard/90 backdrop-blur-xl border border-slate-200 dark:border-white/10 p-2 rounded-3xl shadow-2xl dark:shadow-black/80">
+                                <textarea value={input} onChange={(e) => setInput(e.target.value)} placeholder={t.chatPlaceholder} className={`w-full bg-transparent border-none focus:ring-0 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-600 resize-none py-3 px-4 max-h-32 min-h-[52px] ${isRtl ? 'text-right font-arabic' : 'text-left'}`} dir={isRtl ? 'rtl' : 'ltr'} rows="1" onKeyDown={(e) => { if(e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(e); }}} />
+                                <button type="submit" disabled={!input.trim() || isLoading} className="mb-1 p-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl transition-all shadow-lg shadow-emerald-600/20 disabled:opacity-50 disabled:shadow-none flex-shrink-0"><Icons.Send rtl={isRtl} /></button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
